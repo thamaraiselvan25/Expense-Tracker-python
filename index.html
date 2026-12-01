@@ -82,6 +82,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:8px
           </div>
         </div>
         <textarea id="aiInput" rows="2" placeholder="Speak Tamil/Tanglish/English, paste UPI SMS, or snap bill..."></textarea>
+             <div id="smartKeywordBar" class="pill-group" style="margin-top:6px"></div>
         <input type="file" id="receiptInput" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptScan(event)" />
         <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleReceiptScan(event)" />
         <div style="display:flex;gap:5px;margin-top:8px">
@@ -185,7 +186,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:8px
   </nav>
 </div>
 <div id="confirmModal" class="modal-backdrop hidden"><div class="modal-box"><h3 id="modalTitle" style="font-size:16px;margin-bottom:6px">Confirm</h3><p id="modalMsg" style="font-size:13px;color:var(--muted);line-height:1.45;margin-bottom:16px"></p><div class="grid-2"><button type="button" class="btn btn-soft" onclick="closeModal()">Cancel</button><button type="button" id="modalConfirmBtn" class="btn btn-primary">Confirm</button></div></div></div>
-<div id="undoToast" class="undo-toast hidden"><span id="undoMsg">Entry added</span><button type="button" class="btn btn-sm" style="background:#3b82f6;color:#fff;padding:5px 10px" onclick="undoLastAction()">↩ Undo</button></div>
+<div id="undoToast" class="undo-toast hidden"><span id="undoMsg">Entry added</span><div style="display:flex;gap:6px"><button type="button" id="undoEditBtn" class="btn btn-sm" style="background:#475569;color:#fff;padding:5px 9px" onclick="editLastAction()">✏️ Edit</button><button type="button" class="btn btn-sm" style="background:#3b82f6;color:#fff;padding:5px 10px" onclick="undoLastAction()">↩ Undo</button></div></div>
 <script>
 const CLOUDFLARE_AI_URL = "https://expense-ai." + "selvanthamarai8329.workers.dev";
 let currentUser = localStorage.getItem("pf_active_user") || "", currentUserName = localStorage.getItem("pf_active_name") || "";
@@ -243,6 +244,14 @@ function closeModal(){document.getElementById("confirmModal").classList.add("hid
 document.getElementById("modalConfirmBtn").onclick=()=>{if(pendingModalAction)pendingModalAction();closeModal();};
 function showUndo(msg,batch){lastAddedBatch=batch;document.getElementById("undoMsg").textContent=msg;document.getElementById("undoToast").classList.remove("hidden");clearTimeout(undoTimer);undoTimer=setTimeout(()=>{document.getElementById("undoToast").classList.add("hidden");lastAddedBatch=[];},6000);}
 function undoLastAction(){if(!lastAddedBatch.length)return;const d=getData();lastAddedBatch.forEach(item=>{const tx=d.txs.find(t=>t.id===item.id);if(tx&&tx.recId){const r=d.recurring.find(x=>x.id===tx.recId);if(r&&r.kind==="emi"&&r.paidEmi>0)r.paidEmi--;if(r&&r.kind==="bill"&&item.prevDate)r.startDate=item.prevDate;}});const ids=lastAddedBatch.map(x=>x.id);d.txs=d.txs.filter(t=>!ids.includes(t.id));saveData(d);document.getElementById("undoToast").classList.add("hidden");lastAddedBatch=[];}
+  function editLastAction(){if(!lastAddedBatch.length)return;const id=lastAddedBatch.at(0).id;document.getElementById("undoToast").classList.add("hidden");editTx(id);}
+function renderSmartKeywords(){
+  const q=(document.getElementById("aiInput")?.value||"").toLowerCase().trim(),box=document.getElementById("smartKeywordBar");if(!box)return;
+  const base=["Train Travel 50","Bus Ticket 30","Petrol 200","Tiffin 60","Tea & Snacks 20","Lunch 120","Auto / Cab 100","Groceries 300","Mobile Recharge 299"];
+  const past=[...new Set(getData().txs.filter(t=>t.type==="expense"&&t.title&&t.title.length<=18&&!t.title.includes("@")).map(t=>t.title+" "+t.amount))];
+  const all=[...new Set([...past,...base])].filter(k=>!q||k.toLowerCase().includes(q)).slice(0,5);
+  box.innerHTML=all.map(k=>'<button type="button" class="pill" style="padding:3px 9px;font-size:11px" onclick="document.getElementById(\'aiInput\').value=\''+k.replace(/'/g,"")+'\';runSmartAI()">✨ '+k+'</button>').join("");
+}
 function toggleTheme(){document.body.classList.toggle("dark");const dk=document.body.classList.contains("dark");localStorage.setItem("pf_theme",dk?"dark":"light");document.getElementById("themeBtn").textContent=dk?"☀️":"🌙";}
 function switchTab(tab){new Array("home","add","charts","tools").forEach(t=>{document.getElementById("tab-"+t).classList.toggle("hidden",t!==tab);document.getElementById("nav-"+t).classList.toggle("active",t===tab);});if(tab==="charts"){renderPieChart();renderCalendar();renderHistory();}}
   let pendingImgB64 = null;
@@ -277,7 +286,8 @@ async function runSmartAI(imgB64,imgMime,audB64,audMime){
   if(!text&&!finalImg&&!audB64){fb.textContent="Speak, type, paste SMS, or snap a bill first!";return;}
   btn.disabled=true;btn.textContent="⏳...";fb.textContent=audB64?"🎙️ Listening to voice...":finalImg?"📷 Reading receipt...":"🧠 Analyzing...";
   const today=todayISO();
-  const prompt="Pro Indian Finance AI parser. Today: "+today+". Input may be Tamil, Tanglish, English, Audio voice, Bank/UPI SMS, or Receipt photo.\nCRITICAL RULES:\n1. SENDER vs RECEIVER: If SMS says '[Name] has sent Rs.X to you' or 'sent by [Name]' or 'credited to your a/c' or 'received from' -> type MUST be 'income'. If 'You sent' or 'debited from' or 'paid to' -> type MUST be 'expense'.\n2. NEVER pick UPI IDs (@ybl/@okicici), A/c nos, UTR, or Balance as amount.\n3. Short 2-3 word title only. Categories: Food, Fuel & Travel, Bills & Recharge, Groceries, Shopping, Health, EMI & Rent, Entertainment, Salary & Income, Other. Include subCategory.\nReturn ONLY raw JSON array: [{\"type\":\"expense\",\"amount\":80,\"title\":\"Morning Tiffin\",\"category\":\"Food\",\"subCategory\":\"Breakfast / Tiffin\",\"mode\":\"UPI\",\"date\":\""+today+"\"}]";
+    const prompt="Pro Indian Finance AI parser. Today: "+today+". Input may be Tamil, Tanglish, English, Audio voice, Bank/UPI SMS, or Receipt photo.\nCRITICAL RULES:\n1. EXACT TITLE: Keep the user's exact spoken/written item name in clean Title Case (e.g. 'train travel 50' -> title:'Train Travel', subCategory:'Bus / Train / Metro'; 'petrol 200' -> title:'Petrol', subCategory:'Petrol / Diesel'). NEVER invent extra words or change Train/Bus to Car.\n2. SENDER vs RECEIVER: If SMS says '[Name] has sent Rs.X to you' or 'sent by [Name]' or 'credited to your a/c' or 'received from' -> type MUST be 'income'. If 'You sent' or 'debited from' or 'paid to' -> type MUST be 'expense'.\n3. NEVER pick UPI IDs (@ybl/@okicici), A/c nos, UTR, or Balance as amount.\n4. Categories: Food, Fuel & Travel, Bills & Recharge, Groceries, Shopping, Health, EMI & Rent, Entertainment, Salary & Income, Other. Include subCategory.\nReturn ONLY raw JSON array: [{\"type\":\"expense\",\"amount\":50,\"title\":\"Train Travel\",\"category\":\"Fuel & Travel\",\"subCategory\":\"Bus / Train / Metro\",\"mode\":\"UPI\",\"date\":\""+today+"\"}]";
+  
   const parts=[{text:prompt+(text?"\nInput:\n"+text:audB64?"\nListen to this Tamil/Tanglish/English audio and extract all transactions:":"\nExtract bill items or total:")}];
   if(finalImg)parts.push({inline_data:{mime_type:imgMime||"image/jpeg",data:finalImg}});
   if(audB64)parts.push({inline_data:{mime_type:audMime||"audio/webm",data:audB64}});
@@ -287,7 +297,7 @@ async function runSmartAI(imgB64,imgMime,audB64,audMime){
     const m=(json?.candidates?.at(0)?.content?.parts?.at(0)?.text||"").match(/\[[\s\S]*\]/);if(!m)throw new Error("Could not read response");
     const items=JSON.parse(m.at(0)),data=getData(),batch=[];
     items.forEach((it,i)=>{const id=Date.now()+i,amt=Number(String(it.amount).replace(/,/g,""))||0;if(amt<=0)return;const cat=CAT_ICONS[it.category]?it.category:"Other",sub=it.subCategory||(SUB_CATEGORIES[cat]?SUB_CATEGORIES[cat].at(0):"General"),ttl=String(it.title||sub).slice(0,28),finalType=aiForceMode!=="auto"?aiForceMode:(it.type==="income"?"income":it.type==="lent"?"lent":"expense");if(finalType==="lent")data.lent.unshift({id:id,person:ttl,amount:amt,date:it.date||today});else{data.txs.unshift({id:id,type:finalType,amount:amt,title:ttl,category:cat,subCategory:sub,mode:it.mode||"UPI",date:it.date||today});batch.push({id:id});}});
-    saveData(data);document.getElementById("aiInput").value="";clearReceipt();fb.textContent="✅ Added "+items.length+" entr"+(items.length>1?"ies":"y")+"!";if(batch.length)showUndo("AI added "+batch.length+" entry",batch);
+        saveData(data);document.getElementById("aiInput").value="";clearReceipt();fb.textContent="✅ Added "+items.length+" entr"+(items.length>1?"ies":"y")+"!";if(batch.length){const firstTx=data.txs.at(0);showUndo("✅ "+firstTx.title+" • "+fmt(firstTx.amount),batch);}
   }catch(e){if(text&&!finalImg&&!audB64){fb.textContent="⚠️ Using smart SMS parser...";offlineFallbackParse(text);}else fb.textContent="❌ Failed: "+e.message;}
   finally{btn.disabled=false;btn.textContent=appLang==="ta"?"⚡ சேர்":"⚡ Add";setAiForceMode("auto");}
 }
@@ -413,7 +423,7 @@ function renderAll(){
   const rb=document.getElementById("recList"),ab=document.getElementById("dueAlertsBox");rb.innerHTML="";ab.innerHTML="";
   d.recurring.forEach(r=>{const st=getRecStatus(r),row=document.createElement("div");row.className="tx-item";row.innerHTML='<div><div class="tx-title">'+r.title+' • '+fmt(r.amount)+'</div><div class="tx-meta">'+st.sub+'</div><span class="badge '+st.cls+'" style="margin-top:3px">'+st.badge+'</span></div><div style="display:flex;gap:6px"><button type="button" class="btn btn-green btn-sm" onclick="payRecurringNow('+r.id+')">Pay</button><button type="button" class="icon-btn" onclick="deleteRecurring('+r.id+')">🗑️</button></div>';rb.appendChild(row);if(st.dueSoon){const al=document.createElement("div");al.className="card alert-banner";al.style.padding="10px 12px";al.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font-size:12px;font-weight:800">🔔 '+r.title+' ('+fmt(r.amount)+')</div><div style="font-size:11px;color:var(--muted)">'+st.badge+' • '+st.sub+'</div></div><button type="button" class="btn btn-green btn-sm" onclick="payRecurringNow('+r.id+')">Pay Now</button></div>';ab.appendChild(al);}});
   const ccUsed=Math.max(0,d.txs.filter(t=>t.type==="expense"&&t.mode==="Credit Card").reduce((s,t)=>s+t.amount,0)-(d.ccSettled||0)),ccLim=d.ccLimit||50000;document.getElementById("ccBadge").textContent=fmt(ccUsed)+" Used";document.getElementById("ccLimitDisplay").textContent=fmt(ccLim);document.getElementById("ccAvailDisplay").textContent=fmt(Math.max(0,ccLim-ccUsed));
-  renderQuickChips();
+  renderQuickChips();renderSmartKeywords();
 }
 function initApp(){document.getElementById("loginView").classList.add("hidden");document.getElementById("appView").classList.remove("hidden");document.getElementById("headerUserGreet").textContent="👋 Hi, "+(currentUserName||"Friend");document.getElementById("txDate").value=todayISO();document.getElementById("recStartDate").value=todayISO();updateSubCats();applyLanguage();renderAll();}
 if(localStorage.getItem("pf_theme")==="dark"){document.body.classList.add("dark");document.getElementById("themeBtn").textContent="☀️";}
