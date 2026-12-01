@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Expense Tracker • Smart AI</title>
+<link rel="icon" type="image/png" href="icon.png" />
+<link rel="apple-touch-icon" href="icon.png" />
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--primary:#2563eb;--primary-soft:#eff6ff;--green:#16a34a;--green-soft:#dcfce7;--red:#dc2626;--red-soft:#fee2e2;--amber:#d97706;--amber-soft:#fef3c7}
+body.dark{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155;--primary:#3b82f6;--primary-soft:#1e3a8a;--green:#22c55e;--green-soft:#14532d;--red:#f87171;--red-soft:#7f1d1d;--amber:#fbbf24;--amber-soft:#78350f}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);padding-bottom:82px}
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--border);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.topbar h1{font-size:15px;font-weight:800;white-space:nowrap}.greet{font-size:11px;color:var(--primary);font-weight:700;white-space:nowrap}
+.icon-btn{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:6px 9px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.container{max-width:580px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card-title{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat-box{background:var(--bg);border-radius:12px;padding:10px}.stat-label{font-size:11px;color:var(--muted)}.stat-val{font-size:15px;font-weight:800;margin-top:2px}
+.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}.primary{color:var(--primary)}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;outline:none}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:8px 0 4px}
+.btn{width:100%;padding:11px;border:none;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}.btn-green{background:var(--green);color:#fff}.btn-soft{background:var(--primary-soft);color:var(--primary)}.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px;width:auto}
+.pill-group{display:flex;gap:6px;flex-wrap:wrap}.pill{padding:6px 11px;border-radius:20px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;font-weight:600;cursor:pointer}.pill.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.tx-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);gap:8px}.tx-item:last-child{border-bottom:none}
+.tx-left{display:flex;gap:10px;align-items:center}.tx-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--primary-soft);flex-shrink:0}
+.tx-title{font-size:14px;font-weight:600}.tx-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.badge{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:700;display:inline-block}.badge-green{background:var(--green-soft);color:var(--green)}.badge-red{background:var(--red-soft);color:var(--red)}.badge-amber{background:var(--amber-soft);color:var(--amber)}
+.bar-bg{height:7px;background:var(--bg);border-radius:6px;overflow:hidden;margin-top:5px}.bar-fill{height:100%;border-radius:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.cal-head{font-size:11px;font-weight:700;color:var(--muted);padding:4px 0}
+.cal-day{padding:7px 2px;border-radius:9px;font-size:12px;font-weight:600;background:var(--bg);cursor:pointer}.cal-day.no-spend{background:var(--green-soft);color:var(--green)}.cal-day.has-spend{background:var(--red-soft);color:var(--red)}.cal-day.selected{outline:2px solid var(--primary)}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 4px;z-index:50}
+.nav-btn{background:none;border:none;color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 10px}.nav-btn.active{color:var(--primary)}.nav-btn .ico{font-size:18px}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.login-card{width:100%;max-width:380px}
+.ai-box{background:linear-gradient(135deg,var(--primary-soft),var(--card));border:1px solid var(--primary)}.safe-banner{background:linear-gradient(135deg,var(--green-soft),var(--card));border:1px solid var(--green)}.alert-banner{background:linear-gradient(135deg,var(--amber-soft),var(--card));border:1px solid var(--amber)}
+.mic-pulse{background:var(--red)!important;color:#fff!important}.receipt-preview{max-width:100%;max-height:130px;border-radius:10px;margin-top:8px;border:1px solid var(--border);display:block}
+.pie-wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}.pie-legend{flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px}.legend-row{display:flex;justify-content:space-between;align-items:center;font-size:12px}.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:999;display:flex;align-items:center;justify-content:center;padding:18px}.modal-box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;max-width:350px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.undo-toast{position:fixed;bottom:74px;left:12px;right:12px;max-width:556px;margin:0 auto;background:#1e293b;color:#fff;padding:11px 14px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;z-index:900;font-size:13px}
+</style>
+</head>
+<body>
+<div id="loginView" class="login-wrap">
+  <div class="card login-card">
+    <div style="text-align:center;margin-bottom:14px"><img src="icon.png" onerror="this.style.display='none'" style="width:48px;height:48px;border-radius:12px;margin-bottom:4px" /><h2 style="font-size:21px">Expense Tracker</h2><p style="font-size:12px;color:var(--muted)">Smart AI Finance & Bill Scanner</p></div>
+    <label>Your Name (உங்கள் பெயர்) *</label><input type="text" id="loginName" placeholder="e.g. Selvan" />
+    <label>Gmail ID *</label><input type="email" id="loginEmail" placeholder="you@gmail.com" />
+    <div id="loginErr" style="font-size:12px;color:var(--red);margin-top:6px;font-weight:600"></div>
+    <button type="button" class="btn btn-primary" style="margin-top:12px" onclick="handleLogin()">Start Tracking →</button>
+  </div>
+</div>
+<div id="appView" class="hidden">
+  <div class="topbar">
+    <div><h1>💰 Expense Tracker</h1><div id="headerUserGreet" class="greet">👋 Hi!</div></div>
+    <div style="display:flex;gap:5px;align-items:center">
+      <button type="button" class="icon-btn" onclick="toggleAppLang()" id="langToggleBtn" style="border-color:var(--primary);color:var(--primary)">தமிழ்</button>
+      <button type="button" class="icon-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+      <button type="button" class="icon-btn" onclick="confirmLogout()" data-i18n="logout">Logout</button>
+    </div>
+  </div>
+  <div class="container">
+    <div id="tab-home">
+      <div id="dueAlertsBox"></div>
+      <div class="card safe-banner">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-size:11px;font-weight:700;color:var(--green)" data-i18n="safeTitle">🛡️ SAFE TO SPEND TODAY</div><div id="safeTodayVal" style="font-size:24px;font-weight:900;margin-top:2px">Set Budget</div><div id="safeTodaySub" style="font-size:11px;color:var(--muted)">Tap ✏️ Budget or log Income</div></div>
+          <div style="display:flex;gap:5px"><button type="button" class="icon-btn" onclick="toggleQuickBudgetBox()">✏️ Budget</button><button type="button" class="btn btn-soft btn-sm" onclick="askAiAdvice()" data-i18n="aiAdviceBtn">💡 AI Advice</button></div>
+        </div>
+        <div id="quickBudgetBox" class="hidden" style="display:flex;gap:6px;margin-top:8px"><input type="number" id="quickBudgetInput" placeholder="Enter monthly budget ₹" /><button type="button" class="btn btn-green btn-sm" onclick="saveQuickBudget()">Save</button></div>
+        <div id="aiAdviceBox" class="hidden" style="margin-top:10px;padding:10px;background:var(--card);border-radius:10px;font-size:12px;line-height:1.5;border:1px solid var(--border)"></div>
+      </div>
+      <div class="card ai-box">
+        <div class="card-title"><span data-i18n="smartAiTitle">✨ Smart AI Entry</span>
+          <div class="pill-group">
+            <button type="button" class="pill active" id="aiModeAuto" onclick="setAiForceMode('auto')" style="padding:3px 8px;font-size:11px">Auto</button>
+            <button type="button" class="pill" id="aiModeExp" onclick="setAiForceMode('expense')" style="padding:3px 8px;font-size:11px">💸 Exp</button>
+            <button type="button" class="pill" id="aiModeInc" onclick="setAiForceMode('income')" style="padding:3px 8px;font-size:11px">💵 Inc</button>
+          </div>
+        </div>
+        <textarea id="aiInput" rows="2" placeholder="Speak Tamil/Tanglish/English, paste UPI SMS, or snap bill..."></textarea>
+        <input type="file" id="receiptInput" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptScan(event)" />
+        <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleReceiptScan(event)" />
+        <div style="display:flex;gap:5px;margin-top:8px">
+          <button type="button" class="btn btn-soft btn-sm" id="micBtn" onclick="toggleVoice()" style="flex:1" data-i18n="speakBtn">🎤 Speak</button>
+          <button type="button" class="btn btn-soft btn-sm" onclick="document.getElementById('receiptInput').click()" style="flex:1.1" data-i18n="scanBtn">📷 Camera</button>
+          <button type="button" class="btn btn-soft btn-sm" onclick="document.getElementById('galleryInput').click()" title="Pick from Gallery">🖼️</button>
+          <button type="button" class="btn btn-primary btn-sm" id="aiGoBtn" onclick="runSmartAI()" style="flex:1.1" data-i18n="autoAddBtn">⚡ Add</button>
+        </div>
+        <img id="receiptPreview" class="receipt-preview hidden" />
+        <div id="aiFeedback" style="font-size:12px;color:var(--primary);margin-top:6px;font-weight:600"></div>
+      </div>
+      <div class="card"><div class="card-title"><span data-i18n="quickRepeatTitle">⚡ Quick Repeat (Tap to Confirm)</span></div><div id="quickChips" class="pill-group"></div></div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="thisMonthTitle">📊 This Month</span><button type="button" class="icon-btn" onclick="shareWhatsAppSummary()" data-i18n="shareBtn">📲 Share</button></div>
+        <div class="grid-3">
+          <div class="stat-box"><div class="stat-label" data-i18n="income">Income</div><div id="sumIncome" class="stat-val green">₹0</div></div>
+          <div class="stat-box"><div class="stat-label" data-i18n="expense">Expense</div><div id="sumExpense" class="stat-val red">₹0</div></div>
+          <div class="stat-box"><div class="stat-label" data-i18n="balance">Balance</div><div id="sumBalance" class="stat-val primary">₹0</div></div>
+        </div>
+        <div style="margin-top:10px">
+          <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)" data-i18n="monthlyBudget">Monthly Budget</span><span id="budgetText" style="font-weight:700">₹0 / Not Set</span></div>
+          <div class="bar-bg"><div id="budgetBar" class="bar-fill" style="width:0%;background:var(--primary)"></div></div>
+        </div>
+      </div>
+      <div class="card"><div class="card-title"><span data-i18n="recentTitle">🕒 Recent Transactions</span><button type="button" class="icon-btn" onclick="switchTab('charts')" data-i18n="seeAll">See All →</button></div><div id="recentList"></div></div>
+    </div>
+        <div id="tab-add" class="hidden">
+      <div class="card">
+        <div class="card-title"><span id="formTitle" data-i18n="addTxTitle">➕ Add Transaction</span></div>
+        <input type="hidden" id="editId" />
+        <div class="pill-group" style="margin-bottom:8px">
+          <button type="button" class="pill active" id="typeExp" onclick="setTxType('expense')" data-i18n="typeExp">💸 Expense</button>
+          <button type="button" class="pill" id="typeInc" onclick="setTxType('income')" data-i18n="typeInc">💵 Income</button>
+          <button type="button" class="pill" id="typeLent" onclick="setTxType('lent')" data-i18n="typeLent">🤝 Lent / Split</button>
+        </div>
+        <label data-i18n="amountLbl">Amount (₹)</label><input type="number" id="txAmount" placeholder="0" inputmode="decimal" />
+        <label data-i18n="titleLbl">Title / Person Name</label><input type="text" id="txTitle" placeholder="e.g. Tiffin, Petrol, or Arun" />
+        <div class="grid-2">
+          <div><label data-i18n="catLbl">Category</label><select id="txCat" onchange="updateSubCats()"><option value="Food">Food</option><option value="Fuel & Travel">Fuel & Travel</option><option value="Bills & Recharge">Bills & Recharge</option><option value="Groceries">Groceries</option><option value="Shopping">Shopping</option><option value="Health">Health</option><option value="EMI & Rent">EMI & Rent</option><option value="Entertainment">Entertainment</option><option value="Salary & Income">Salary & Income</option><option value="Other">Other</option></select></div>
+          <div><label data-i18n="subCatLbl">Sub-Category</label><select id="txSubCat"></select></div>
+        </div>
+        <div class="grid-2">
+          <div><label data-i18n="modeLbl">Payment Mode</label><select id="txMode"><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Credit Card">Credit Card</option><option value="Bank Transfer">Bank Transfer</option></select></div>
+          <div><label data-i18n="dateLbl">Date</label><input type="date" id="txDate" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" style="margin-top:14px" onclick="saveManualTx()" data-i18n="saveBtn">Save Entry</button>
+        <button type="button" id="cancelEditBtn" class="btn btn-soft hidden" style="margin-top:8px" onclick="resetForm()">Cancel Edit</button>
+      </div>
+      <div class="card"><div class="card-title"><span data-i18n="lentTitle">🤝 Pending To-Collect</span><span id="lentTotalBadge" class="badge badge-amber">₹0</span></div><div id="lentList"></div></div>
+        </div>
+            <div id="tab-charts" class="hidden">
+      <div class="card">
+        <div class="card-title"><span data-i18n="pieTitle">🍩 Spending Pie Chart</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+            <div class="pill-group"><button type="button" class="pill active" id="p1m" onclick="setChartPeriod(1)">1M</button><button type="button" class="pill" id="p3m" onclick="setChartPeriod(3)">3M</button><button type="button" class="pill" id="p6m" onclick="setChartPeriod(6)">6M</button><button type="button" class="pill" id="p12m" onclick="setChartPeriod(12)">1Y</button></div>
+            <button type="button" class="icon-btn" onclick="exportPeriodCSV()">📤 CSV</button>
+          </div>
+        </div>
+        <div id="pieChartContainer" class="pie-wrap" style="margin-top:8px"></div><div id="catDrilldown" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="calTitle">📅 Spend / No-Spend Calendar</span><div style="display:flex;gap:6px;align-items:center"><button type="button" class="icon-btn" onclick="changeCalMonth(-1)">◀</button><span id="calMonthLabel" style="font-size:12px;font-weight:700"></span><button type="button" class="icon-btn" onclick="changeCalMonth(1)">▶</button></div></div>
+        <div class="cal-grid" id="calGrid"></div><div id="calDayDetails" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="historyTitle">📜 Transaction History</span></div>
+        <div class="grid-2" style="margin-bottom:8px"><input type="text" id="searchInput" placeholder="Search..." oninput="renderHistory()" /><select id="filterCat" onchange="renderHistory()"><option value="ALL">All Categories</option><option value="Food">Food</option><option value="Fuel & Travel">Fuel & Travel</option><option value="Bills & Recharge">Bills & Recharge</option><option value="Groceries">Groceries</option><option value="Shopping">Shopping</option><option value="Health">Health</option><option value="EMI & Rent">EMI & Rent</option><option value="Entertainment">Entertainment</option><option value="Salary & Income">Salary & Income</option><option value="Other">Other</option></select></div>
+        <div id="historyList"></div>
+      </div>
+            </div>
+                <div id="tab-tools" class="hidden">
+      <div class="card"><div class="card-title"><span data-i18n="budgetGoalTitle">🎯 Monthly Budget Limit</span></div><div style="display:flex;gap:8px"><input type="number" id="budgetInput" placeholder="e.g. 25000" /><button type="button" class="btn btn-primary btn-sm" onclick="saveBudget()" data-i18n="saveBtn">Save</button></div></div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="recTitle">🔁 Smart Bills, Recharges & EMIs</span></div>
+        <div class="pill-group" style="margin-bottom:8px">
+          <button type="button" class="pill active" id="recTypeBill" onclick="setRecKind('bill')">📱 Recharge / Bill</button>
+          <button type="button" class="pill" id="recTypeEmi" onclick="setRecKind('emi')">🏦 EMI / Loan</button>
+        </div>
+        <div class="grid-2"><input type="text" id="recTitle" placeholder="e.g. Jio 5G or Bike EMI" /><input type="number" id="recAmount" placeholder="Amount ₹" /></div>
+        <div id="recBillFields" class="grid-2" style="margin-top:6px">
+          <div><label style="margin:2px 0">Last Paid Date</label><input type="date" id="recStartDate" /></div>
+          <div><label style="margin:2px 0">Validity / Cycle</label><select id="recCycle"><option value="28">28 Days (Recharge)</option><option value="56">56 Days</option><option value="84">84 Days (3 Months)</option><option value="30">Monthly (30 Days)</option><option value="365">Yearly (365 Days)</option></select></div>
+        </div>
+        <div id="recEmiFields" class="grid-3 hidden" style="margin-top:6px">
+          <div><label style="margin:2px 0">Total EMIs</label><input type="number" id="recTotalEmi" placeholder="e.g. 12" /></div>
+          <div><label style="margin:2px 0">Paid So Far</label><input type="number" id="recPaidEmi" placeholder="e.g. 4" /></div>
+          <div><label style="margin:2px 0">Due Day (1-31)</label><input type="number" id="recDueDay" placeholder="e.g. 5" /></div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" style="margin-top:8px;width:100%" onclick="addRecurring()">+ Save Reminder</button>
+        <div id="recList" style="margin-top:10px"></div>
+      </div>
+            <div class="card"><div class="card-title"><span data-i18n="ccTitle">💳 Credit Card Tracker</span><span id="ccBadge" class="badge badge-red">₹0 Used</span></div><div class="grid-2"><div class="stat-box"><div class="stat-label">Card Limit</div><div id="ccLimitDisplay" class="stat-val">₹50,000</div></div><div class="stat-box"><div class="stat-label">Available</div><div id="ccAvailDisplay" class="stat-val green">₹50,000</div></div></div><div style="display:flex;gap:8px;margin-top:10px"><input type="number" id="ccLimitInput" placeholder="Set Card Limit ₹" /><button type="button" class="btn btn-soft btn-sm" onclick="saveCcLimit()">Set Limit</button><button type="button" class="btn btn-green btn-sm" onclick="confirmSettleCC()">Bill Paid</button></div></div>
+      <div class="card"><div class="card-title"><span data-i18n="backupTitle">💾 Full Backup & Restore</span></div><div class="grid-2"><button type="button" class="btn btn-soft btn-sm" onclick="exportAllCSV()">📤 Export All CSV</button><label class="btn btn-soft btn-sm" style="margin:0;cursor:pointer">📥 Import CSV<input type="file" accept=".csv" class="hidden" onchange="importCSV(event)" /></label></div></div>
+    </div>
+  </div>
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" id="nav-home" onclick="switchTab('home')"><span class="ico">🏠</span><span data-i18n="navHome">Home</span></button>
+    <button type="button" class="nav-btn" id="nav-add" onclick="switchTab('add')"><span class="ico">➕</span><span data-i18n="navAdd">Add / Split</span></button>
+    <button type="button" class="nav-btn" id="nav-charts" onclick="switchTab('charts')"><span class="ico">🍩</span><span data-i18n="navCharts">Charts</span></button>
+    <button type="button" class="nav-btn" id="nav-tools" onclick="switchTab('tools')"><span class="ico">⚙️</span><span data-i18n="navTools">Tools</span></button>
+  </nav>
+</div>
+<div id="confirmModal" class="modal-backdrop hidden"><div class="modal-box"><h3 id="modalTitle" style="font-size:16px;margin-bottom:6px">Confirm</h3><p id="modalMsg" style="font-size:13px;color:var(--muted);line-height:1.45;margin-bottom:16px"></p><div class="grid-2"><button type="button" class="btn btn-soft" onclick="closeModal()">Cancel</button><button type="button" id="modalConfirmBtn" class="btn btn-primary">Confirm</button></div></div></div>
+<div id="undoToast" class="undo-toast hidden"><span id="undoMsg">Entry added</span><button type="button" class="btn btn-sm" style="background:#3b82f6;color:#fff;padding:5px 10px" onclick="undoLastAction()">↩ Undo</button></div>
+<script>
+const CLOUDFLARE_AI_URL = "https://workers.dev";
+let currentUser = localStorage.getItem("pf_active_user") || "", currentUserName = localStorage.getItem("pf_active_name") || "";
+let appLang = localStorage.getItem("pf_lang") || "en", chartMonths = 1, calDate = new Date(), selectedCalDay = "";
+let currentTxType = "expense", aiForceMode = "auto", recKind = "bill", isListening = false;
+let mediaRecorder = null, audioChunks = [], pendingModalAction = null, lastAddedBatch = [], undoTimer = null;
+
+const SUB_CATEGORIES = {
+  "Food": ["Breakfast / Tiffin", "Lunch / Dinner", "Tea / Coffee & Snacks", "Swiggy / Zomato", "Hotel / Restaurant", "Other Food"],
+  "Fuel & Travel": ["Petrol / Diesel", "Auto / Cab / Rapido", "Bus / Train / Metro", "Vehicle Service", "Toll / Parking", "Other Travel"],
+  "Bills & Recharge": ["EB / Electricity", "Mobile Recharge", "WiFi / Broadband", "Gas Cylinder", "Water / DTH", "Other Bill"],
+  "Groceries": ["Vegetables & Fruits", "Provisions / Supermarket", "Milk & Dairy", "Meat / Fish", "Other Grocery"],
+  "Shopping": ["Clothes & Footwear", "Electronics / Gadgets", "Home Essentials", "Amazon / Flipkart", "Other Shopping"],
+  "Health": ["Doctor / Hospital", "Medicines / Pharmacy", "Lab Test / Checkup", "Fitness / Gym", "Other Health"],
+  "EMI & Rent": ["House Rent", "Bike / Car EMI", "Mobile / Gadget EMI", "Personal Loan EMI", "Other EMI"],
+  "Entertainment": ["Movies / Theatre", "OTT Subscription", "Outing / Trip", "Games / Events", "Other Fun"],
+  "Salary & Income": ["Monthly Salary", "Business / Freelance", "Bonus / Incentive", "Interest / Dividend", "Other Income"],
+  "Other": ["Personal / Misc", "Gift / Donation", "Family Support", "General"]
+};
+  const CAT_COLORS = {"Food":"#f97316","Fuel & Travel":"#3b82f6","Bills & Recharge":"#8b5cf6","Groceries":"#10b981","Shopping":"#ec4899","Health":"#ef4444","EMI & Rent":"#6366f1","Entertainment":"#eab308","Salary & Income":"#16a34a","Other":"#64748b"};
+const CAT_ICONS = {"Food":"🍛","Fuel & Travel":"⛽","Bills & Recharge":"📱","Groceries":"🛒","Shopping":"🛍️","Health":"💊","EMI & Rent":"🏠","Entertainment":"🎬","Salary & Income":"💰","Other":"📦"};
+const TA_LABELS = {
+  logout:"வெளியேறு",safeTitle:"🛡️ இன்று செலவு செய்யலாம்",aiAdviceBtn:"💡 AI ஆலோசனை",smartAiTitle:"✨ ஸ்மார்ட் AI பதிவு",
+  speakBtn:"🎤 பேசு",scanBtn:"📷 கேமரா",autoAddBtn:"⚡ சேர்",quickRepeatTitle:"⚡ விரைவு பதிவு",
+  thisMonthTitle:"📊 இந்த மாதம்",shareBtn:"📲 பகிர்",income:"வரவு",expense:"செலவு",balance:"இருப்பு",monthlyBudget:"மாத பட்ஜெட்",
+  recentTitle:"🕒 சமீபத்தியவை",seeAll:"அனைத்தும் →",addTxTitle:"➕ புதிய பதிவு",typeExp:"💸 செலவு",typeInc:"💵 வரவு",
+  typeLent:"🤝 கடன் / பகிர்வு",amountLbl:"தொகை (₹)",titleLbl:"விவரம் / நபர் பெயர்",catLbl:"வகை",subCatLbl:"துணை வகை",
+  modeLbl:"கட்டண முறை",dateLbl:"தேதி",saveBtn:"சேமி",lentTitle:"🤝 வர வேண்டிய பணம்",pieTitle:"🍩 செலவு வரைபடம்",
+  calTitle:"📅 செலவு நாட்காட்டி",historyTitle:"📜 வரலாறு",budgetGoalTitle:"🎯 மாத பட்ஜெட்",recTitle:"🔁 மாதாந்திர பில்கள் & EMI",
+  ccTitle:"💳 கிரெடிட் கார்டு",backupTitle:"💾 தரவு காப்பு",navHome:"முகப்பு",navAdd:"சேர்",navCharts:"வரைபடம்",navTools:"அமைப்புகள்"
+};
+function setAiForceMode(m){aiForceMode=m;new Array("Auto","Exp","Inc").forEach(k=>document.getElementById("aiMode"+k).classList.remove("active"));document.getElementById("aiMode"+(m==="auto"?"Auto":m==="expense"?"Exp":"Inc")).classList.add("active");}
+function toggleAppLang(){appLang=appLang==="en"?"ta":"en";localStorage.setItem("pf_lang",appLang);applyLanguage();}
+function applyLanguage(){
+  document.getElementById("langToggleBtn").textContent=appLang==="en"?"தமிழ்":"EN";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{if(!el.dataset.enText)el.dataset.enText=el.textContent;const k=el.getAttribute("data-i18n");el.textContent=(appLang==="ta"&&TA_LABELS[k])?TA_LABELS[k]:el.dataset.enText;});
+  document.getElementById("aiInput").placeholder=appLang==="ta"?"தமிழ் / Tanglish / English பேசு, UPI SMS பேஸ்ட் செய், அல்லது பில் ஸ்கேன் செய்...":"Speak Tamil/Tanglish/English, paste UPI SMS, or snap bill...";
+  }
+  function getData(){const r=localStorage.getItem("pf_data_"+currentUser);return r?JSON.parse(r):{txs:[],budget:0,recurring:[],ccLimit:50000,ccSettled:0,lent:[]};}
+function saveData(d){localStorage.setItem("pf_data_"+currentUser,JSON.stringify(d));renderAll();}
+function todayISO(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function addDaysISO(iso,days){const d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+Number(days));return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function fmt(n){return "₹"+Math.round(Number(n)||0).toLocaleString("en-IN");}
+function toggleQuickBudgetBox(){const b=document.getElementById("quickBudgetBox");b.classList.toggle("hidden");if(!b.classList.contains("hidden"))document.getElementById("quickBudgetInput").focus();}
+function saveQuickBudget(){const v=parseFloat(document.getElementById("quickBudgetInput").value);if(!v||v<=0)return;const d=getData();d.budget=v;saveData(d);document.getElementById("quickBudgetBox").classList.add("hidden");}
+function handleLogin(){
+  const name=document.getElementById("loginName").value.trim(),email=document.getElementById("loginEmail").value.trim().toLowerCase(),err=document.getElementById("loginErr");
+  if(!name){err.textContent="Please enter your Name (உங்கள் பெயர் அவசியம்)";return;}
+  if(!email||!email.includes("@")||!email.includes(".")){err.textContent="Please enter a valid Gmail ID (சரியான Gmail ID அவசியம்)";return;}
+  err.textContent="";currentUserName=name;currentUser=email;localStorage.setItem("pf_active_name",name);localStorage.setItem("pf_active_user",email);initApp();
+}
+function confirmLogout(){openModal(appLang==="ta"?"வெளியேறவா?":"Log Out?",appLang==="ta"?"நிச்சயமாக வெளியேற விரும்புகிறீர்களா?":"Are you sure you want to log out?",appLang==="ta"?"வெளியேறு":"Log Out",()=>{localStorage.removeItem("pf_active_user");currentUser="";document.getElementById("appView").classList.add("hidden");document.getElementById("loginView").classList.remove("hidden");});}
+function openModal(t,m,b,fn){document.getElementById("modalTitle").textContent=t;document.getElementById("modalMsg").textContent=m;document.getElementById("modalConfirmBtn").textContent=b;pendingModalAction=fn;document.getElementById("confirmModal").classList.remove("hidden");}
+function closeModal(){document.getElementById("confirmModal").classList.add("hidden");pendingModalAction=null;}
+document.getElementById("modalConfirmBtn").onclick=()=>{if(pendingModalAction)pendingModalAction();closeModal();};
+function showUndo(msg,batch){lastAddedBatch=batch;document.getElementById("undoMsg").textContent=msg;document.getElementById("undoToast").classList.remove("hidden");clearTimeout(undoTimer);undoTimer=setTimeout(()=>{document.getElementById("undoToast").classList.add("hidden");lastAddedBatch=[];},6000);}
+function undoLastAction(){if(!lastAddedBatch.length)return;const d=getData();lastAddedBatch.forEach(item=>{const tx=d.txs.find(t=>t.id===item.id);if(tx&&tx.recId){const r=d.recurring.find(x=>x.id===tx.recId);if(r&&r.kind==="emi"&&r.paidEmi>0)r.paidEmi--;if(r&&r.kind==="bill"&&item.prevDate)r.startDate=item.prevDate;}});const ids=lastAddedBatch.map(x=>x.id);d.txs=d.txs.filter(t=>!ids.includes(t.id));saveData(d);document.getElementById("undoToast").classList.add("hidden");lastAddedBatch=[];}
+function toggleTheme(){document.body.classList.toggle("dark");const dk=document.body.classList.contains("dark");localStorage.setItem("pf_theme",dk?"dark":"light");document.getElementById("themeBtn").textContent=dk?"☀️":"🌙";}
+function switchTab(tab){new Array("home","add","charts","tools").forEach(t=>{document.getElementById("tab-"+t).classList.toggle("hidden",t!==tab);document.getElementById("nav-"+t).classList.toggle("active",t===tab);});if(tab==="charts"){renderPieChart();renderCalendar();renderHistory();}}
+  async function toggleVoice(){
+  const btn=document.getElementById("micBtn"),fb=document.getElementById("aiFeedback");
+  if(isListening&&mediaRecorder){mediaRecorder.stop();return;}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>{if(e.data.size>0)audioChunks.push(e.data);};
+    mediaRecorder.onstop=()=>{
+      isListening=false;btn.classList.remove("mic-pulse");btn.textContent=appLang==="ta"?"🎤 பேசு":"🎤 Speak";
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||"audio/webm"}),r=new FileReader();
+      r.onload=()=>runSmartAI(null,null,r.result.split(",").at(1),blob.type||"audio/webm");r.readAsDataURL(blob);
+    };
+    mediaRecorder.start();isListening=true;btn.classList.add("mic-pulse");btn.textContent=appLang==="ta"?"🛑 நிறுத்து":"🛑 Stop";
+    fb.textContent=appLang==="ta"?"🎙️ தமிழ் / Tanglish / English பேசுங்கள்... முடிந்ததும் Stop அழுத்தவும்":"🎙️ Speak in Tamil, Tanglish, or English... tap Stop when done";
+  }catch(err){fb.textContent="❌ Mic permission blocked. Enable mic in browser settings.";}
+}
+async function runSmartAI(imgB64,imgMime,audB64,audMime){
+  const text=document.getElementById("aiInput").value.trim(),btn=document.getElementById("aiGoBtn"),fb=document.getElementById("aiFeedback");
+  if(!text&&!imgB64&&!audB64){fb.textContent="Speak, type, paste SMS, or snap a bill first!";return;}
+  btn.disabled=true;btn.textContent="⏳...";fb.textContent=audB64?"🎙️ Listening to voice...":imgB64?"📷 Reading receipt...":"🧠 Analyzing...";
+  const today=todayISO();
+  const prompt="Pro Indian Finance AI parser. Today: "+today+". Input may be Tamil, Tanglish, English, Audio voice, Bank/UPI SMS, or Receipt photo.\nCRITICAL RULES:\n1. SENDER vs RECEIVER: If SMS says '[Name] has sent Rs.X to you' or 'sent by [Name]' or 'credited to your a/c' or 'received from' -> type MUST be 'income'. If 'You sent' or 'debited from' or 'paid to' -> type MUST be 'expense'.\n2. NEVER pick UPI IDs (@ybl/@okicici), A/c nos, UTR, or Balance as amount.\n3. Short 2-3 word title only. Categories: Food, Fuel & Travel, Bills & Recharge, Groceries, Shopping, Health, EMI & Rent, Entertainment, Salary & Income, Other. Include subCategory.\nReturn ONLY raw JSON array: [{\"type\":\"expense\",\"amount\":80,\"title\":\"Morning Tiffin\",\"category\":\"Food\",\"subCategory\":\"Breakfast / Tiffin\",\"mode\":\"UPI\",\"date\":\""+today+"\"}]";
+  const parts=[{text:prompt+(text?"\nInput:\n"+text:audB64?"\nListen to this Tamil/Tanglish/English audio and extract all transactions:":"\nExtract bill items or total:")}];
+  if(imgB64)parts.push({inline_data:{mime_type:imgMime||"image/jpeg",data:imgB64}});
+  if(audB64)parts.push({inline_data:{mime_type:audMime||"audio/webm",data:audB64}});
+    try{
+    const res=await fetch(CLOUDFLARE_AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:parts}]})});
+    const json=await res.json();if(json.error)throw new Error(json.error.message);
+    const m=(json?.candidates?.at(0)?.content?.parts?.at(0)?.text||"").match(/\[[\s\S]*\]/);if(!m)throw new Error("Could not read response");
+    const items=JSON.parse(m.at(0)),data=getData(),batch=[];
+    items.forEach((it,i)=>{const id=Date.now()+i,amt=Number(String(it.amount).replace(/,/g,""))||0;if(amt<=0)return;const cat=CAT_ICONS[it.category]?it.category:"Other",sub=it.subCategory||(SUB_CATEGORIES[cat]?SUB_CATEGORIES[cat].at(0):"General"),ttl=String(it.title||sub).slice(0,28),finalType=aiForceMode!=="auto"?aiForceMode:(it.type==="income"?"income":it.type==="lent"?"lent":"expense");if(finalType==="lent")data.lent.unshift({id:id,person:ttl,amount:amt,date:it.date||today});else{data.txs.unshift({id:id,type:finalType,amount:amt,title:ttl,category:cat,subCategory:sub,mode:it.mode||"UPI",date:it.date||today});batch.push({id:id});}});
+    saveData(data);document.getElementById("aiInput").value="";document.getElementById("receiptInput").value="";document.getElementById("galleryInput").value="";document.getElementById("receiptPreview").classList.add("hidden");fb.textContent="✅ Added "+items.length+" entr"+(items.length>1?"ies":"y")+"!";if(batch.length)showUndo("AI added "+batch.length+" entry",batch);
+  }catch(e){if(text){fb.textContent="⚠️ Using smart SMS parser...";offlineFallbackParse(text);}else fb.textContent="❌ Failed: "+e.message;}
+  finally{btn.disabled=false;btn.textContent=appLang==="ta"?"⚡ சேர்":"⚡ Add";setAiForceMode("auto");}
+}
+function handleReceiptScan(e){
+  const f=e.target.files?.item(0);if(!f)return;document.getElementById("aiFeedback").textContent="📷 Compressing bill...";
+  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),sc=img.width>800?800/img.width:1;c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",0.72),p=document.getElementById("receiptPreview");p.src=u;p.classList.remove("hidden");runSmartAI(u.split(",").at(1),"image/jpeg",null,null);};img.onerror=()=>{document.getElementById("aiFeedback").textContent="❌ Unsupported photo format. Try Camera or JPG/PNG.";};img.src=r.result;};r.readAsDataURL(f);
+}
+function offlineFallbackParse(text){
+  const isReceived=/has sent\s+(?:rs\.?|inr|₹)?\s*[0-9,.]+\s+to\s+you|sent\s+by\s+|sent\s+you|credited\s+to|received\s+from|deposited/i.test(text);
+  const isSpent=/you\s+sent|you\s+paid|debited|withdrawn|spent|paid\s+to/i.test(text);
+  const finalType=aiForceMode!=="auto"?aiForceMode:(isReceived&&!isSpent?"income":"expense");
+  const cl=text.replace(/[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+/g," ").replace(/(?:a\/c|acct|card|utr|ref|txn)[:\s\-xX*]*[0-9xX*]{3,}/gi," ");
+  const am=cl.match(/(?:rs\.?|inr|₹|sent|debited|credited|paid|received|spent)\s*[:\-]?\s*([0-9,]+(?:\.\d{1,2})?)/i)||cl.match(/\b([0-9,]+(?:\.\d{1,2})?)\b/);if(!am)return;
+  const amt=parseFloat(am.at(1).replace(/,/g,""));if(!amt||amt<=0)return;
+  const who=cl.match(/^([A-Za-z][A-Za-z .]{1,18})\s+has\s+sent/i)||cl.match(/(?:sent\s+by|from|to)\s+([A-Za-z][A-Za-z0-9 &._-]{1,18})/i),ttl=who?who.at(1).trim().slice(0,22):(text.includes("@")?"UPI Transfer":"Quick Entry");
+  const d=getData(),id=Date.now(),cat=finalType==="income"?"Salary & Income":"Other";
+  d.txs.unshift({id:id,type:finalType,amount:amt,title:ttl,category:cat,subCategory:SUB_CATEGORIES[cat].at(0),mode:"UPI",date:todayISO()});
+  saveData(d);document.getElementById("aiInput").value="";showUndo("Added "+fmt(amt)+" ("+ttl+")",[{id:id}]);setAiForceMode("auto");
+}
+  async function askAiAdvice(){
+  const box=document.getElementById("aiAdviceBox");box.classList.remove("hidden");box.textContent="⏳ Analyzing...";
+  const d=getData(),ym=todayISO().slice(0,7),m=d.txs.filter(t=>t.date.startsWith(ym)&&t.type==="expense"),tot=m.reduce((s,t)=>s+t.amount,0);
+  try{
+    const res=await fetch(CLOUDFLARE_AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"3 short saving tips (max 50 words, in "+(appLang==="ta"?"Tamil":"English")+") for budget Rs."+d.budget+", spent Rs."+tot}]}]})});
+    const j=await res.json();box.textContent=j?.candidates?.at(0)?.content?.parts?.at(0)?.text||"Track daily to stay under budget!";
+  }catch(e){box.textContent="💡 Tip: Review your top spending category this week!";}
+}
+function updateSubCats(sub){const cat=document.getElementById("txCat").value,list=SUB_CATEGORIES[cat]||["General"],sel=document.getElementById("txSubCat");sel.innerHTML=list.map(s=>'<option value="'+s+'">'+s+'</option>').join("");if(sub&&list.includes(sub))sel.value=sub;}
+function setTxType(t){currentTxType=t;new Array("Exp","Inc","Lent").forEach(k=>document.getElementById("type"+k).classList.remove("active"));document.getElementById("type"+(t==="expense"?"Exp":t==="income"?"Inc":"Lent")).classList.add("active");}
+function saveManualTx(){
+  const amount=parseFloat(document.getElementById("txAmount").value),title=document.getElementById("txTitle").value.trim()||(currentTxType==="income"?"Income":"Expense"),category=document.getElementById("txCat").value,subCategory=document.getElementById("txSubCat").value||"General",mode=document.getElementById("txMode").value,date=document.getElementById("txDate").value||todayISO(),editId=document.getElementById("editId").value;
+  if(!amount||amount<=0){alert("Please enter a valid amount");return;}
+  const data=getData();
+  if(currentTxType==="lent"){data.lent.unshift({id:Date.now(),person:title,amount:amount,date:date});saveData(data);resetForm();switchTab("home");return;}
+  if(editId){const idx=data.txs.findIndex(t=>String(t.id)===String(editId));if(idx>-1)data.txs[idx]={id:Number(editId),type:currentTxType,amount:amount,title:title,category:category,subCategory:subCategory,mode:mode,date:date};}
+  else{const id=Date.now();data.txs.unshift({id:id,type:currentTxType,amount:amount,title:title,category:category,subCategory:subCategory,mode:mode,date:date});showUndo("Added "+fmt(amount)+" ("+title+")",[{id:id}]);}
+  saveData(data);resetForm();switchTab("home");
+}
+function editTx(id){const tx=getData().txs.find(t=>t.id===id);if(!tx)return;switchTab("add");setTxType(tx.type);document.getElementById("editId").value=tx.id;document.getElementById("txAmount").value=tx.amount;document.getElementById("txTitle").value=tx.title;document.getElementById("txCat").value=tx.category;updateSubCats(tx.subCategory||"");document.getElementById("txMode").value=tx.mode;document.getElementById("txDate").value=tx.date;document.getElementById("formTitle").textContent="✏️ Edit Transaction";document.getElementById("cancelEditBtn").classList.remove("hidden");}
+function deleteTx(id){openModal("Delete Entry?","Remove this transaction permanently?","Delete",()=>{const d=getData(),tx=d.txs.find(t=>t.id===id);if(tx&&tx.recId){const r=d.recurring.find(x=>x.id===tx.recId);if(r&&r.kind==="emi"&&r.paidEmi>0)r.paidEmi--;}d.txs=d.txs.filter(t=>t.id!==id);saveData(d);});}
+function resetForm(){document.getElementById("editId").value="";document.getElementById("txAmount").value="";document.getElementById("txTitle").value="";document.getElementById("txDate").value=todayISO();updateSubCats();document.getElementById("formTitle").textContent="➕ Add Transaction";document.getElementById("cancelEditBtn").classList.add("hidden");setTxType("expense");}
+function settleLent(id){openModal("Mark as Received?","Confirm this lent amount has been paid back?","Yes, Settled",()=>{const d=getData();d.lent=d.lent.filter(l=>l.id!==id);saveData(d);});}
+function renderQuickChips(){
+  const d=getData(),defs=[{title:"Tea / Coffee",amount:20,category:"Food",subCategory:"Tea / Coffee & Snacks"},{title:"Tiffin",amount:50,category:"Food",subCategory:"Breakfast / Tiffin"},{title:"Petrol",amount:100,category:"Fuel & Travel",subCategory:"Petrol / Diesel"},{title:"Lunch",amount:120,category:"Food",subCategory:"Lunch / Dinner"}],map={};
+  d.txs.filter(t=>t.type==="expense").slice(0,40).forEach(t=>{const cl=(t.title||"").trim();if(!cl||cl.length>18||cl.includes("@")||/debited|credited|upi|sms/i.test(cl))return;const k=cl.toLowerCase()+"_"+t.amount;if(!map[k])map[k]={count:0,title:cl,amount:t.amount,category:t.category,subCategory:t.subCategory||"General"};map[k].count++;});
+  const learned=Object.values(map).filter(x=>x.count>=2).slice(0,4),chips=learned.length?learned:defs,box=document.getElementById("quickChips");box.innerHTML="";
+  chips.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="pill";b.textContent="+ "+c.title+" "+fmt(c.amount);b.onclick=()=>openModal("Confirm Quick Entry","Add "+fmt(c.amount)+" for "+c.title+" ("+c.category+") via UPI?","Add Entry",()=>{const dt=getData(),id=Date.now();dt.txs.unshift({id:id,type:"expense",amount:c.amount,title:c.title,category:c.category,subCategory:c.subCategory,mode:"UPI",date:todayISO()});saveData(dt);showUndo("Added "+fmt(c.amount)+" ("+c.title+")",[{id:id}]);});box.appendChild(b);});
+  }
+  function getPeriodCutoff(){const n=new Date();if(chartMonths===1)return todayISO().slice(0,7)+"-01";const d=new Date(n.getFullYear(),n.getMonth()-(chartMonths-1),1);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function setChartPeriod(m){chartMonths=m;new Array(1,3,6,12).forEach(x=>document.getElementById("p"+x+"m").classList.toggle("active",x===m));renderPieChart();}
+function renderPieChart(){
+  const exps=getData().txs.filter(t=>t.type==="expense"&&t.date>=getPeriodCutoff()),total=exps.reduce((s,t)=>s+t.amount,0),box=document.getElementById("pieChartContainer"),drill=document.getElementById("catDrilldown");
+  if(!total){box.innerHTML='<p style="font-size:13px;color:var(--muted);padding:16px 0">No expenses in this '+chartMonths+'M period yet.</p>';drill.innerHTML="";return;}
+  const byCat={};exps.forEach(t=>{byCat[t.category]=(byCat[t.category]||0)+t.amount;});const sorted=Object.entries(byCat).sort((a,b)=>b.at(1)-a.at(1));
+  let cum=0;const r=54,c=2*Math.PI*r;
+  const circles=sorted.map(e=>{const pct=e.at(1)/total,dash=pct*c,off=-cum*c;cum+=pct;return '<circle r="'+r+'" cx="70" cy="70" fill="transparent" stroke="'+(CAT_COLORS[e.at(0)]||"#64748b")+'" stroke-width="24" stroke-dasharray="'+dash+' '+c+'" stroke-dashoffset="'+off+'" />';}).join("");
+  box.innerHTML='<svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg);flex-shrink:0">'+circles+'<text x="70" y="74" text-anchor="middle" fill="currentColor" font-size="13" font-weight="800" style="transform:rotate(90deg);transform-origin:70px 70px">'+fmt(total)+'</text></svg><div class="pie-legend" id="pieLegendBox"></div>';
+  const leg=document.getElementById("pieLegendBox");sorted.forEach(e=>{const pct=Math.round((e.at(1)/total)*100),row=document.createElement("div");row.className="legend-row";row.style.cursor="pointer";row.innerHTML='<span><span class="dot" style="background:'+(CAT_COLORS[e.at(0)]||"#64748b")+'"></span>'+e.at(0)+' ('+pct+'%)</span><strong>'+fmt(e.at(1))+'</strong>';row.onclick=()=>{document.getElementById("filterCat").value=e.at(0);renderHistory();};leg.appendChild(row);});
+  drill.innerHTML='<p style="font-size:11px;color:var(--muted);text-align:center">Tap any category above to filter history below.</p>';
+}
+function exportPeriodCSV(){const list=getData().txs.filter(t=>t.date>=getPeriodCutoff());if(!list.length){alert("No transactions to export.");return;}const rows=[["Date","Type","Title","Category","SubCategory","Mode","Amount"]];list.forEach(t=>rows.push([t.date,t.type,'"'+t.title.replace(/"/g,'""')+'"',t.category,t.subCategory||"General",t.mode,t.amount]));const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));a.download="ExpenseTracker_"+chartMonths+"M_"+todayISO()+".csv";a.click();}
+function changeCalMonth(d){calDate.setMonth(calDate.getMonth()+d);renderCalendar();}
+function renderCalendar(){
+  const y=calDate.getFullYear(),m=calDate.getMonth(),ym=y+"-"+String(m+1).padStart(2,"0");document.getElementById("calMonthLabel").textContent=calDate.toLocaleString("en-IN",{month:"short",year:"numeric"});
+  const spend={};getData().txs.filter(t=>t.type==="expense"&&t.date.startsWith(ym)).forEach(t=>{spend[t.date]=(spend[t.date]||0)+t.amount;});
+  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=todayISO(),grid=document.getElementById("calGrid");grid.innerHTML=["S","M","T","W","T","F","S"].map(d=>'<div class="cal-head">'+d+'</div>').join("");
+  for(let i=0;i<first;i++)grid.appendChild(document.createElement("div"));
+  for(let d=1;d<=days;d++){const ds=ym+"-"+String(d).padStart(2,"0"),cell=document.createElement("div");let cls="cal-day";if(ds<=today)cls+=spend[ds]?" has-spend":" no-spend";if(ds===selectedCalDay)cls+=" selected";cell.className=cls;cell.textContent=d;cell.onclick=()=>{selectedCalDay=ds;renderCalendar();const b=document.getElementById("calDayDetails");b.innerHTML="";const st=document.createElement("strong");st.textContent=ds+": ";const sp=document.createElement("span");sp.className=spend[ds]?"red":"green";sp.textContent=spend[ds]?"Spent "+fmt(spend[ds]):"🎉 Zero Spend Day!";b.appendChild(st);b.appendChild(sp);};grid.appendChild(cell);}
+  }
+  function saveBudget(){const v=parseFloat(document.getElementById("budgetInput").value);if(!v||v<=0)return;const d=getData();d.budget=v;saveData(d);alert("Monthly budget updated!");}
+function setRecKind(k){recKind=k;document.getElementById("recTypeBill").classList.toggle("active",k==="bill");document.getElementById("recTypeEmi").classList.toggle("active",k==="emi");document.getElementById("recBillFields").classList.toggle("hidden",k!=="bill");document.getElementById("recEmiFields").classList.toggle("hidden",k!=="emi");}
+function addRecurring(){
+  const title=document.getElementById("recTitle").value.trim(),amount=parseFloat(document.getElementById("recAmount").value);if(!title||!amount)return;
+  const d=getData();
+  if(recKind==="emi"){const tot=Math.max(1,parseInt(document.getElementById("recTotalEmi").value)||12),paid=Math.min(tot,Math.max(0,parseInt(document.getElementById("recPaidEmi").value)||0)),dueDay=Math.min(31,Math.max(1,parseInt(document.getElementById("recDueDay").value)||5));d.recurring.push({id:Date.now(),kind:"emi",title:title,amount:amount,totalEmi:tot,paidEmi:paid,dueDay:dueDay});}
+  else{const start=document.getElementById("recStartDate").value||todayISO(),cycle=parseInt(document.getElementById("recCycle").value)||28;d.recurring.push({id:Date.now(),kind:"bill",title:title,amount:amount,startDate:start,cycleDays:cycle});}
+  saveData(d);document.getElementById("recTitle").value="";document.getElementById("recAmount").value="";
+}
+function payRecurringNow(id){
+  const d=getData(),r=d.recurring.find(x=>x.id===id);if(!r)return;
+  openModal(r.kind==="emi"?"Pay EMI Installment?":"Renew / Pay Bill?","Log "+fmt(r.amount)+" for "+r.title+" in Expenses now?","Pay & Log",()=>{
+    const tid=Date.now(),prevDate=r.startDate||todayISO();
+    if(r.kind==="emi"){if(r.paidEmi<(r.totalEmi||12))r.paidEmi++;}else{r.startDate=todayISO();}
+    const sub=r.kind==="emi"?("EMI "+r.paidEmi+"/"+(r.totalEmi||12)):"Bill / Recharge";
+    d.txs.unshift({id:tid,recId:r.id,type:"expense",amount:r.amount,title:r.title,category:r.kind==="emi"?"EMI & Rent":"Bills & Recharge",subCategory:sub,mode:"UPI",date:todayISO()});
+    saveData(d);showUndo("Paid "+r.title+" ("+fmt(r.amount)+")",[{id:tid,prevDate:prevDate}]);
+  });
+}
+function deleteRecurring(id){openModal("Delete Reminder?","Remove this bill/EMI reminder?","Delete",()=>{const d=getData();d.recurring=d.recurring.filter(x=>x.id!==id);saveData(d);});}
+function getRecStatus(r){
+  const today=todayISO();
+  if(r.kind==="emi"){
+    const tot=r.totalEmi||12,paid=r.paidEmi||0,left=Math.max(0,tot-paid);if(left===0)return{dueSoon:false,badge:"✅ Completed ("+tot+"/"+tot+")",cls:"badge-green",sub:"All EMIs paid!"};
+    const now=new Date(),dueD=Math.min(28,r.dueDay||5),dueIso=today.slice(0,8)+String(dueD).padStart(2,"0"),diff=Math.round((new Date(dueIso+"T00:00:00")-new Date(today+"T00:00:00"))/86400000);
+    const alreadyPaidThisMonth=getData().txs.some(t=>t.recId===r.id&&t.date.startsWith(today.slice(0,7)));
+    const dueSoon=!alreadyPaidThisMonth&&diff<=3&&diff>=-5;
+    return{dueSoon:dueSoon,badge:paid+"/"+tot+" Paid • "+left+" left",cls:dueSoon?"badge-amber":"badge-green",sub:"Rem: "+fmt(left*r.amount)+" • Due "+dueD+"th"};
+  }else{
+    const endIso=addDaysISO(r.startDate||today,r.cycleDays||28),daysLeft=Math.round((new Date(endIso+"T00:00:00")-new Date(today+"T00:00:00"))/86400000);
+    const dueSoon=daysLeft<=3,lbl=daysLeft<0?("Expired "+Math.abs(daysLeft)+"d ago"):daysLeft===0?"Expires Today!":(daysLeft+"d left (Ends "+endIso.slice(5)+")");
+    return{dueSoon:dueSoon,badge:lbl,cls:daysLeft<=1?"badge-red":dueSoon?"badge-amber":"badge-green",sub:"Valid till "+endIso};
+  }
+}
+  function saveCcLimit(){const l=parseFloat(document.getElementById("ccLimitInput").value);if(!l||l<=0)return;const d=getData();d.ccLimit=l;saveData(d);}
+function confirmSettleCC(){openModal("Mark Credit Card Paid?","Reset current Credit Card used balance to ₹0?","Yes, Paid",()=>{const d=getData();d.ccSettled=d.txs.filter(t=>t.type==="expense"&&t.mode==="Credit Card").reduce((s,t)=>s+t.amount,0);saveData(d);});}
+function shareWhatsAppSummary(){const d=getData(),ym=todayISO().slice(0,7),m=d.txs.filter(t=>t.date.startsWith(ym)),exp=m.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0),inc=m.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);window.open("https://wa.me"+encodeURIComponent("📊 *"+(currentUserName||"My")+" Expense Tracker ("+ym+")*\n💰 Income: "+fmt(inc)+"\n💸 Spent: "+fmt(exp)+"\n💵 Balance: "+fmt(inc-exp)),"_blank");}
+function exportAllCSV(){const rows=[["Date","Type","Title","Category","SubCategory","Mode","Amount"]];getData().txs.forEach(t=>rows.push([t.date,t.type,'"'+t.title.replace(/"/g,'""')+'"',t.category,t.subCategory||"General",t.mode,t.amount]));const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));a.download="ExpenseTracker_All_"+todayISO()+".csv";a.click();}
+function importCSV(e){const f=e.target.files?.item(0);if(!f)return;const r=new FileReader();r.onload=()=>{const d=getData();let c=0;r.result.split(/\r?\n/).slice(1).forEach((l,i)=>{const col=l.split(",");if(col.length>=6&&Number(col.at(-1))>0){d.txs.push({id:Date.now()+i,date:col.at(0).trim(),type:col.at(1).trim(),title:col.at(2).replace(/^"|"$/g,"").trim(),category:col.at(3).trim(),subCategory:col.length>=7?col.at(4).trim():"General",mode:col.at(-2).trim(),amount:Number(col.at(-1))});c++;}});saveData(d);alert("Imported "+c+" entries!");};r.readAsText(f);}
+function txRowHTML(t){const inc=t.type==="income",sub=t.subCategory?" › "+t.subCategory:"";return '<div class="tx-item"><div class="tx-left"><div class="tx-icon">'+(CAT_ICONS[t.category]||"💸")+'</div><div><div class="tx-title">'+t.title+'</div><div class="tx-meta">'+t.date+' • '+t.category+sub+' • '+t.mode+'</div></div></div><div style="text-align:right"><div class="'+(inc?"green":"red")+'" style="font-weight:800;font-size:14px">'+(inc?"+":"-")+fmt(t.amount)+'</div><div style="margin-top:3px"><button type="button" class="icon-btn" style="padding:2px 6px;font-size:10px" onclick="editTx('+t.id+')">✏️</button> <button type="button" class="icon-btn" style="padding:2px 6px;font-size:10px" onclick="deleteTx('+t.id+')">🗑️</button></div></div></div>';}
+function renderHistory(){const q=document.getElementById("searchInput").value.toLowerCase(),cat=document.getElementById("filterCat").value,f=getData().txs.filter(t=>(cat==="ALL"||t.category===cat)&&(!q||t.title.toLowerCase().includes(q)||(t.subCategory||"").toLowerCase().includes(q)));document.getElementById("historyList").innerHTML=f.length?f.map(txRowHTML).join(""):'<p style="font-size:12px;color:var(--muted);text-align:center;padding:12px">No matching transactions.</p>';}
+function renderAll(){
+  const d=getData(),ym=todayISO().slice(0,7),m=d.txs.filter(t=>t.date.startsWith(ym)),inc=m.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0),exp=m.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+  document.getElementById("sumIncome").textContent=fmt(inc);document.getElementById("sumExpense").textContent=fmt(exp);document.getElementById("sumBalance").textContent=fmt(inc-exp);
+  const b=d.budget||0,lim=b>0?b:inc,pct=lim>0?Math.min(100,Math.round((exp/lim)*100)):0;
+  document.getElementById("budgetText").textContent=lim>0?(fmt(exp)+" / "+fmt(lim)+" ("+pct+"%)"):(fmt(exp)+" / Not Set");
+  const bar=document.getElementById("budgetBar");bar.style.width=pct+"%";bar.style.background=pct>85?"var(--red)":pct>65?"var(--amber)":"var(--primary)";
+  const now=new Date(),remDays=Math.max(1,new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1),remB=Math.max(0,lim-exp);
+  if(lim>0){document.getElementById("safeTodayVal").textContent=fmt(Math.floor(remB/remDays));document.getElementById("safeTodaySub").textContent=fmt(remB)+" left across "+remDays+" day(s)"+(b===0?" (from Income)":"");document.getElementById("quickBudgetBox").classList.add("hidden");}
+  else{document.getElementById("safeTodayVal").textContent="Set Budget";document.getElementById("safeTodaySub").textContent="Enter budget below or log Income";document.getElementById("quickBudgetBox").classList.remove("hidden");}
+  document.getElementById("recentList").innerHTML=d.txs.slice(0,5).length?d.txs.slice(0,5).map(txRowHTML).join(""):'<p style="font-size:12px;color:var(--muted);text-align:center;padding:10px">No entries yet. Use Smart AI above!</p>';
+  document.getElementById("lentTotalBadge").textContent=fmt(d.lent.reduce((s,l)=>s+l.amount,0));const lb=document.getElementById("lentList");lb.innerHTML="";if(d.lent.length)d.lent.forEach(l=>{const r=document.createElement("div");r.className="tx-item";r.innerHTML='<div><div class="tx-title">🤝 '+l.person+'</div><div class="tx-meta">'+l.date+'</div></div><div style="display:flex;gap:8px;align-items:center"><strong class="amber">'+fmt(l.amount)+'</strong><button type="button" class="btn btn-green btn-sm" onclick="settleLent('+l.id+')">Received</button></div>';lb.appendChild(r);});else lb.innerHTML='<p style="font-size:12px;color:var(--muted)">No pending money to collect.</p>';
+  const rb=document.getElementById("recList"),ab=document.getElementById("dueAlertsBox");rb.innerHTML="";ab.innerHTML="";
+  d.recurring.forEach(r=>{const st=getRecStatus(r),row=document.createElement("div");row.className="tx-item";row.innerHTML='<div><div class="tx-title">'+r.title+' • '+fmt(r.amount)+'</div><div class="tx-meta">'+st.sub+'</div><span class="badge '+st.cls+'" style="margin-top:3px">'+st.badge+'</span></div><div style="display:flex;gap:6px"><button type="button" class="btn btn-green btn-sm" onclick="payRecurringNow('+r.id+')">Pay</button><button type="button" class="icon-btn" onclick="deleteRecurring('+r.id+')">🗑️</button></div>';rb.appendChild(row);if(st.dueSoon){const al=document.createElement("div");al.className="card alert-banner";al.style.padding="10px 12px";al.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font-size:12px;font-weight:800">🔔 '+r.title+' ('+fmt(r.amount)+')</div><div style="font-size:11px;color:var(--muted)">'+st.badge+' • '+st.sub+'</div></div><button type="button" class="btn btn-green btn-sm" onclick="payRecurringNow('+r.id+')">Pay Now</button></div>';ab.appendChild(al);}});
+  const ccUsed=Math.max(0,d.txs.filter(t=>t.type==="expense"&&t.mode==="Credit Card").reduce((s,t)=>s+t.amount,0)-(d.ccSettled||0)),ccLim=d.ccLimit||50000;document.getElementById("ccBadge").textContent=fmt(ccUsed)+" Used";document.getElementById("ccLimitDisplay").textContent=fmt(ccLim);document.getElementById("ccAvailDisplay").textContent=fmt(Math.max(0,ccLim-ccUsed));
+  renderQuickChips();
+}
+function initApp(){document.getElementById("loginView").classList.add("hidden");document.getElementById("appView").classList.remove("hidden");document.getElementById("headerUserGreet").textContent="👋 Hi, "+(currentUserName||"Friend");document.getElementById("txDate").value=todayISO();document.getElementById("recStartDate").value=todayISO();updateSubCats();applyLanguage();renderAll();}
+if(localStorage.getItem("pf_theme")==="dark"){document.body.classList.add("dark");document.getElementById("themeBtn").textContent="☀️";}
+if(currentUser)initApp();
+</script>
+</body>
+</html>
