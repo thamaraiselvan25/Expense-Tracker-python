@@ -6,6 +6,7 @@
 <title>Expense Tracker • Smart AI</title>
 <link rel="icon" type="image/png" href="icon.png" />
 <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
 <style>
 :root{--bg:#f4f6f9;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--primary:#2563eb;--primary-soft:#eff6ff;--green:#16a34a;--green-soft:#dcfce7;--red:#dc2626;--red-soft:#fee2e2;--amber:#d97706;--amber-soft:#fef3c7}
 body.dark{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155;--primary:#3b82f6;--primary-soft:#1e3a8a;--green:#22c55e;--green-soft:#14532d;--red:#f87171;--red-soft:#7f1d1d;--amber:#fbbf24;--amber-soft:#78350f}
@@ -428,6 +429,7 @@ function renderAll(){
 function initApp(){document.getElementById("loginView").classList.add("hidden");document.getElementById("appView").classList.remove("hidden");document.getElementById("headerUserGreet").textContent="👋 Hi, "+(currentUserName||"Friend");document.getElementById("txDate").value=todayISO();document.getElementById("recStartDate").value=todayISO();updateSubCats();applyLanguage();renderAll();}
 if(localStorage.getItem("pf_theme")==="dark"){document.body.classList.add("dark");document.getElementById("themeBtn").textContent="☀️";}
 if(currentUser)initApp();
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
