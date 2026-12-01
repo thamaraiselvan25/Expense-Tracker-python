@@ -1,61 +1,25 @@
 {
-  "name": "Pro Finance & Expense Tracker",
-  "short_name": "ExpenseTracker",
+  "name": "Expense Tracker • Smart AI",
+  "short_name": "Expense Tracker",
+  "description": "Smart AI Expense Tracker with Tamil/Tanglish Voice, Camera Bill Scan & Budget Alerts",
   "start_url": "/Expense-Tracker-python/",
   "scope": "/Expense-Tracker-python/",
   "display": "standalone",
-  "background_color": "#f4f6f9",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
   "theme_color": "#2563eb",
   "icons": [
     {
-      "src": "./icon.png",
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ],
-  "shortcuts": [
-    {
-      "name": "Add Expense",
-      "short_name": "Add Expense",
-      "url": "/Expense-Tracker-python/?action=add",
-      "icons": [
-        {
-          "src": "./icon.png",
-          "sizes": "512x512"
-        }
-      ]
-    },
-    {
-      "name": "Scan Bill Photo",
-      "short_name": "Scan Bill",
-      "url": "/Expense-Tracker-python/?action=scan",
-      "icons": [
-        {
-          "src": "./icon.png",
-          "sizes": "512x512"
-        }
-      ]
-    },
-    {
-      "name": "Paste Bank SMS",
-      "short_name": "Import SMS",
-      "url": "/Expense-Tracker-python/?action=sms",
-      "icons": [
-        {
-          "src": "./icon.png",
-          "sizes": "512x512"
-        }
-      ]
-    }
-  ],
-  "share_target": {
-    "action": "/Expense-Tracker-python/",
-    "method": "GET",
-    "params": {
-      "title": "title",
-      "text": "shared_sms",
-      "url": "url"
-    }
-  }
+  ]
 }
