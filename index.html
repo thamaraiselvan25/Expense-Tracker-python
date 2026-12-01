@@ -90,7 +90,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:8px
           <button type="button" class="btn btn-soft btn-sm" onclick="document.getElementById('galleryInput').click()" title="Pick from Gallery">🖼️</button>
           <button type="button" class="btn btn-primary btn-sm" id="aiGoBtn" onclick="runSmartAI()" style="flex:1.1" data-i18n="autoAddBtn">⚡ Add</button>
         </div>
-        <img id="receiptPreview" class="receipt-preview hidden" />
+        <div id="receiptWrap" class="hidden" style="position:relative;margin-top:8px"><img id="receiptPreview" class="receipt-preview" style="margin-top:0" /><button type="button" class="icon-btn" onclick="clearReceipt()" style="position:absolute;top:6px;right:6px;background:var(--red);color:#fff;border:none">✕ Remove</button></div>
         <div id="aiFeedback" style="font-size:12px;color:var(--primary);margin-top:6px;font-weight:600"></div>
       </div>
       <div class="card"><div class="card-title"><span data-i18n="quickRepeatTitle">⚡ Quick Repeat (Tap to Confirm)</span></div><div id="quickChips" class="pill-group"></div></div>
