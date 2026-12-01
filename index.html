@@ -255,7 +255,7 @@ function switchTab(tab){new Array("home","add","charts","tools").forEach(t=>{doc
       isListening=false;btn.classList.remove("mic-pulse");btn.textContent=appLang==="ta"?"🎤 பேசு":"🎤 Speak";
       stream.getTracks().forEach(t=>t.stop());
       const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||"audio/webm"}),r=new FileReader();
-      r.onload=()=>runSmartAI(null,null,r.result.split(",").at(1),blob.type||"audio/webm");r.readAsDataURL(blob);
+         r.onload=()=>runSmartAI(null,null,r.result.split(",").at(1),(blob.type||"audio/webm").split(";").at(0));r.readAsDataURL(blob);
     };
     mediaRecorder.start();isListening=true;btn.classList.add("mic-pulse");btn.textContent=appLang==="ta"?"🛑 நிறுத்து":"🛑 Stop";
     fb.textContent=appLang==="ta"?"🎙️ தமிழ் / Tanglish / English பேசுங்கள்... முடிந்ததும் Stop அழுத்தவும்":"🎙️ Speak in Tamil, Tanglish, or English... tap Stop when done";
