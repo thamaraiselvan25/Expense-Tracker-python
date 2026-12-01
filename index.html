@@ -245,45 +245,57 @@ function showUndo(msg,batch){lastAddedBatch=batch;document.getElementById("undoM
 function undoLastAction(){if(!lastAddedBatch.length)return;const d=getData();lastAddedBatch.forEach(item=>{const tx=d.txs.find(t=>t.id===item.id);if(tx&&tx.recId){const r=d.recurring.find(x=>x.id===tx.recId);if(r&&r.kind==="emi"&&r.paidEmi>0)r.paidEmi--;if(r&&r.kind==="bill"&&item.prevDate)r.startDate=item.prevDate;}});const ids=lastAddedBatch.map(x=>x.id);d.txs=d.txs.filter(t=>!ids.includes(t.id));saveData(d);document.getElementById("undoToast").classList.add("hidden");lastAddedBatch=[];}
 function toggleTheme(){document.body.classList.toggle("dark");const dk=document.body.classList.contains("dark");localStorage.setItem("pf_theme",dk?"dark":"light");document.getElementById("themeBtn").textContent=dk?"☀️":"🌙";}
 function switchTab(tab){new Array("home","add","charts","tools").forEach(t=>{document.getElementById("tab-"+t).classList.toggle("hidden",t!==tab);document.getElementById("nav-"+t).classList.toggle("active",t===tab);});if(tab==="charts"){renderPieChart();renderCalendar();renderHistory();}}
-  async function toggleVoice(){
+  let pendingImgB64 = null;
+function clearReceipt(){pendingImgB64=null;document.getElementById("receiptInput").value="";document.getElementById("galleryInput").value="";document.getElementById("receiptWrap").classList.add("hidden");}
+async function toggleVoice(){
   const btn=document.getElementById("micBtn"),fb=document.getElementById("aiFeedback");
   if(isListening&&mediaRecorder){mediaRecorder.stop();return;}
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];mediaRecorder=new MediaRecorder(stream);
-    mediaRecorder.ondataavailable=e=>{if(e.data.size>0)audioChunks.push(e.data);};
-    mediaRecorder.onstop=()=>{
-      isListening=false;btn.classList.remove("mic-pulse");btn.textContent=appLang==="ta"?"🎤 பேசு":"🎤 Speak";
-      stream.getTracks().forEach(t=>t.stop());
-      const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||"audio/webm"}),r=new FileReader();
-         r.onload=()=>runSmartAI(null,null,r.result.split(",").at(1),(blob.type||"audio/webm").split(";").at(0));r.readAsDataURL(blob);
-    };
-    mediaRecorder.start();isListening=true;btn.classList.add("mic-pulse");btn.textContent=appLang==="ta"?"🛑 நிறுத்து":"🛑 Stop";
-    fb.textContent=appLang==="ta"?"🎙️ தமிழ் / Tanglish / English பேசுங்கள்... முடிந்ததும் Stop அழுத்தவும்":"🎙️ Speak in Tamil, Tanglish, or English... tap Stop when done";
-  }catch(err){fb.textContent="❌ Mic permission blocked. Enable mic in browser settings.";}
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder){
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];mediaRecorder=new MediaRecorder(stream);
+      mediaRecorder.ondataavailable=e=>{if(e.data.size>0)audioChunks.push(e.data);};
+      mediaRecorder.onstop=()=>{
+        isListening=false;btn.classList.remove("mic-pulse");btn.textContent=appLang==="ta"?"🎤 பேசு":"🎤 Speak";
+        stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||"audio/webm"}),r=new FileReader();
+        r.onload=()=>runSmartAI(null,null,r.result.split(",").at(1),(blob.type||"audio/webm").split(";").at(0));r.readAsDataURL(blob);
+      };
+      mediaRecorder.start();isListening=true;btn.classList.add("mic-pulse");btn.textContent=appLang==="ta"?"🛑 நிறுத்து":"🛑 Stop";
+      fb.textContent="🎙️ Speak Tamil / Tanglish / English... tap Stop when done";return;
+    }catch(err){}
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){fb.textContent="⚠️ Open this link in Google Chrome app for Voice.";return;}
+  const rec=new SR();rec.lang=appLang==="ta"?"ta-IN":"en-IN";
+  rec.onstart=()=>{btn.classList.add("mic-pulse");btn.textContent="🛑 Listening...";};
+  rec.onresult=e=>{const b=document.getElementById("aiInput");b.value=(b.value?b.value+" ":"")+e.results.item(0).item(0).transcript;fb.textContent="✅ Captured! Tap ⚡ Add.";};
+  rec.onend=()=>{btn.classList.remove("mic-pulse");btn.textContent=appLang==="ta"?"🎤 பேசு":"🎤 Speak";};
+  rec.start();
 }
 async function runSmartAI(imgB64,imgMime,audB64,audMime){
-  const text=document.getElementById("aiInput").value.trim(),btn=document.getElementById("aiGoBtn"),fb=document.getElementById("aiFeedback");
-  if(!text&&!imgB64&&!audB64){fb.textContent="Speak, type, paste SMS, or snap a bill first!";return;}
-  btn.disabled=true;btn.textContent="⏳...";fb.textContent=audB64?"🎙️ Listening to voice...":imgB64?"📷 Reading receipt...":"🧠 Analyzing...";
+  const finalImg=imgB64||pendingImgB64,text=document.getElementById("aiInput").value.trim(),btn=document.getElementById("aiGoBtn"),fb=document.getElementById("aiFeedback");
+  if(!text&&!finalImg&&!audB64){fb.textContent="Speak, type, paste SMS, or snap a bill first!";return;}
+  btn.disabled=true;btn.textContent="⏳...";fb.textContent=audB64?"🎙️ Listening to voice...":finalImg?"📷 Reading receipt...":"🧠 Analyzing...";
   const today=todayISO();
   const prompt="Pro Indian Finance AI parser. Today: "+today+". Input may be Tamil, Tanglish, English, Audio voice, Bank/UPI SMS, or Receipt photo.\nCRITICAL RULES:\n1. SENDER vs RECEIVER: If SMS says '[Name] has sent Rs.X to you' or 'sent by [Name]' or 'credited to your a/c' or 'received from' -> type MUST be 'income'. If 'You sent' or 'debited from' or 'paid to' -> type MUST be 'expense'.\n2. NEVER pick UPI IDs (@ybl/@okicici), A/c nos, UTR, or Balance as amount.\n3. Short 2-3 word title only. Categories: Food, Fuel & Travel, Bills & Recharge, Groceries, Shopping, Health, EMI & Rent, Entertainment, Salary & Income, Other. Include subCategory.\nReturn ONLY raw JSON array: [{\"type\":\"expense\",\"amount\":80,\"title\":\"Morning Tiffin\",\"category\":\"Food\",\"subCategory\":\"Breakfast / Tiffin\",\"mode\":\"UPI\",\"date\":\""+today+"\"}]";
   const parts=[{text:prompt+(text?"\nInput:\n"+text:audB64?"\nListen to this Tamil/Tanglish/English audio and extract all transactions:":"\nExtract bill items or total:")}];
-  if(imgB64)parts.push({inline_data:{mime_type:imgMime||"image/jpeg",data:imgB64}});
+  if(finalImg)parts.push({inline_data:{mime_type:imgMime||"image/jpeg",data:finalImg}});
   if(audB64)parts.push({inline_data:{mime_type:audMime||"audio/webm",data:audB64}});
-    try{
+  try{
     const res=await fetch(CLOUDFLARE_AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:parts}]})});
     const json=await res.json();if(json.error)throw new Error(json.error.message);
     const m=(json?.candidates?.at(0)?.content?.parts?.at(0)?.text||"").match(/\[[\s\S]*\]/);if(!m)throw new Error("Could not read response");
     const items=JSON.parse(m.at(0)),data=getData(),batch=[];
     items.forEach((it,i)=>{const id=Date.now()+i,amt=Number(String(it.amount).replace(/,/g,""))||0;if(amt<=0)return;const cat=CAT_ICONS[it.category]?it.category:"Other",sub=it.subCategory||(SUB_CATEGORIES[cat]?SUB_CATEGORIES[cat].at(0):"General"),ttl=String(it.title||sub).slice(0,28),finalType=aiForceMode!=="auto"?aiForceMode:(it.type==="income"?"income":it.type==="lent"?"lent":"expense");if(finalType==="lent")data.lent.unshift({id:id,person:ttl,amount:amt,date:it.date||today});else{data.txs.unshift({id:id,type:finalType,amount:amt,title:ttl,category:cat,subCategory:sub,mode:it.mode||"UPI",date:it.date||today});batch.push({id:id});}});
-    saveData(data);document.getElementById("aiInput").value="";document.getElementById("receiptInput").value="";document.getElementById("galleryInput").value="";document.getElementById("receiptPreview").classList.add("hidden");fb.textContent="✅ Added "+items.length+" entr"+(items.length>1?"ies":"y")+"!";if(batch.length)showUndo("AI added "+batch.length+" entry",batch);
-  }catch(e){if(text){fb.textContent="⚠️ Using smart SMS parser...";offlineFallbackParse(text);}else fb.textContent="❌ Failed: "+e.message;}
+    saveData(data);document.getElementById("aiInput").value="";clearReceipt();fb.textContent="✅ Added "+items.length+" entr"+(items.length>1?"ies":"y")+"!";if(batch.length)showUndo("AI added "+batch.length+" entry",batch);
+  }catch(e){if(text&&!finalImg&&!audB64){fb.textContent="⚠️ Using smart SMS parser...";offlineFallbackParse(text);}else fb.textContent="❌ Failed: "+e.message;}
   finally{btn.disabled=false;btn.textContent=appLang==="ta"?"⚡ சேர்":"⚡ Add";setAiForceMode("auto");}
 }
 function handleReceiptScan(e){
   const f=e.target.files?.item(0);if(!f)return;document.getElementById("aiFeedback").textContent="📷 Compressing bill...";
-  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),sc=img.width>800?800/img.width:1;c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",0.72),p=document.getElementById("receiptPreview");p.src=u;p.classList.remove("hidden");runSmartAI(u.split(",").at(1),"image/jpeg",null,null);};img.onerror=()=>{document.getElementById("aiFeedback").textContent="❌ Unsupported photo format. Try Camera or JPG/PNG.";};img.src=r.result;};r.readAsDataURL(f);
-}
+  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),sc=img.width>800?800/img.width:1;c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",0.72),p=document.getElementById("receiptPreview");pendingImgB64=u.split(",").at(1);p.src=u;document.getElementById("receiptWrap").classList.remove("hidden");runSmartAI(pendingImgB64,"image/jpeg",null,null);};img.onerror=()=>{document.getElementById("aiFeedback").textContent="❌ Unsupported photo format. Try Camera or JPG/PNG.";};img.src=r.result;};r.readAsDataURL(f);
+    }
+  
 function offlineFallbackParse(text){
   const isReceived=/has sent\s+(?:rs\.?|inr|₹)?\s*[0-9,.]+\s+to\s+you|sent\s+by\s+|sent\s+you|credited\s+to|received\s+from|deposited/i.test(text);
   const isSpent=/you\s+sent|you\s+paid|debited|withdrawn|spent|paid\s+to/i.test(text);
